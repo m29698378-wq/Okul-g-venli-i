@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Akıllı Okul Güvenliği: Karşılaştırmalı Simülasyon</title>
+<meta name="claude:search" content="Akıllı okul güvenliği için tarayıcıda çalışan karşılaştırmalı simülasyon. Kat planında yürüyen sanal öğrenciler, kamera ve ses sensörüyle tehdit doğrulama, otomatik kapı kilitleme ve sığınma modu ile sistemsiz okul arasındaki farkı süre ve güvende kalan sayısıyla gösterir. Ders projesi demosu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#edf1f3;--panel:#fff;--ink:#1b2a35;--mute:#5d6e7a;--line:#9fb3c0;--room:#f6f9fa;--floor:#e3eaee;--garden:#dbe8d6;--ok:#1f8a70;--bad:#d6452c;--warn:#e0a030;--blue:#2f5d8a;--onacc:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141d24;--panel:#1d2933;--ink:#e6eef3;--mute:#93a6b3;--line:#4a6273;--room:#22313c;--floor:#2a3b47;--garden:#1f2d25;--ok:#3fc29f;--bad:#f0735c;--warn:#f0b955;--blue:#7fb0e0;--onacc:#10181e}}
+:root[data-theme="dark"]{--bg:#141d24;--panel:#1d2933;--ink:#e6eef3;--mute:#93a6b3;--line:#4a6273;--room:#22313c;--floor:#2a3b47;--garden:#1f2d25;--ok:#3fc29f;--bad:#f0735c;--warn:#f0b955;--blue:#7fb0e0;--onacc:#10181e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px 12px 32px}
+h1{font-size:1.4rem;margin:4px 0 2px}
+.sub{color:var(--mute);margin:0 0 12px;font-size:.93rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+canvas{width:100%;aspect-ratio:800/520;display:block;border-radius:8px;background:var(--panel)}
+#ban{min-height:2.6em;border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--floor);font-size:.92rem}
+#ban.on{background:var(--warn);color:#1b2a35;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+button{font:inherit;font-size:.9rem;padding:9px 12px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:var(--onacc);cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+.seg button{background:transparent;color:var(--ink);border-color:var(--line)}
+.seg button[aria-pressed="true"]{background:var(--blue);color:var(--onacc);border-color:var(--blue)}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.m{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:.9rem;min-height:58px}
+.m b{display:block;font-size:.75rem;color:var(--mute);font-weight:600}
+.m.ok{border-color:var(--ok)}.m.bad{border-color:var(--bad)}.m.warn{border-color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600}
+#log{list-style:none;margin:0;padding:0;max-height:200px;overflow-y:auto;font-size:.86rem}
+#log li{padding:4px 0;border-bottom:1px solid var(--line)}
+#log .t{color:var(--mute);margin-right:6px}
+#log .bad{color:var(--bad)}#log .ok{color:var(--ok)}
+.leg{font-size:.82rem;color:var(--mute);margin:8px 0 0}
+.sum h3{font-size:.95rem;margin:10px 0 2px}.sum p{margin:0;font-size:.9rem;color:var(--mute)}
+@media (max-width:520px){.grid{grid-template-columns:1fr 1fr}}
+</style>
+<meta name="theme-color" content="#1e3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<main>
+<h1>Akıllı Okul Güvenliği</h1>
+<p class="sub">Aynı tehdit, iki okul: yapay zekâ destekli sistemli okul ve insana bağlı sistemsiz okul. Sonuçları karşılaştırın.</p>
+
+<div class="card sum">
+<h2>Proje özeti</h2>
+<h3>Problem</h3><p>Mevcut okul güvenliği insana bağımlıdır ve geç kalır. Kamera, kilit ve siren birbiriyle konuşmaz. Tek sensör yanlış alarm üretir. Kontrolsüz tahliyede öğrenciler tehlikeye doğru koşabilir.</p>
+<h3>Çözüm</h3><p>Görüntü (YOLOv8) ve ses sensörleri tehdidi çapraz doğrular. Kapılar otomatik kilitlenir, koridor ekranları güvenli çıkışı gösterir, 112, yönetim ve velilere otomatik bildirim gider.</p>
+<h3>Teknoloji planı</h3><p>Python, YOLOv8 nesne algılama ve ses işleme kütüphaneleri. Yapay zekâ okul içindeki cihazda (Edge AI) çalışır, internete bağlı değildir. UPS ve GSM modülü yedek sağlar. Bu sayfa yazılım simülasyonudur, donanım kapsam dışıdır.</p>
+<h3>Sınırlılıklar ve etik</h3><p>Süreler varsayımdır (fark etme 15 sn, polis ulaşma 22 sn). Mikrofon denemesi yalnızca ses şiddetine bakar, gerçek sistemde eğitilmiş model gerekir. Tasarımda yüz tanıma yoktur ve görüntülerin cihazda işlenmesi hedeflenir. Kapılar içeriden her zaman açılabilir, yangında kilitler açılır. Gerçek uygulama için uzman ve mevzuat onayı gerekir.</p>
+</div>
+
+<div class="card">
+<div class="btns seg" role="group" aria-label="Okul türü">
+<button id="msys" aria-pressed="true">Sistemli okul</button>
+<button id="mno" aria-pressed="false">Sistemsiz okul</button>
+</div>
+<div id="ban">Bir senaryo seçin. Öğrenciler teneffüste koridorda dolaşıyor.</div>
+<canvas id="cv" aria-label="Okul planı simülasyonu"></canvas>
+<p class="leg">Yeşil kapı açık, kırmızı kilitli. Mavi alanlar kamera görüş menzili. Siyah noktalar öğrenci, turuncu panikte, kırmızı halka tehlikeye girmiş demek. Kırmızı kare saldırgan. Mavi nokta öğretmen, mavi halkalı öğrenci yavaş yürüyen veya engelli öğrenci. Yoğunluk haritası açıkken kalabalık yerler kırmızı görünür.</p>
+</div>
+
+<div class="card">
+<h2>Sunum modu</h2>
+<div class="btns"><button id="bpres">Sunumu başlat</button><button id="bpnx" class="alt">Sonraki adım</button></div>
+<div id="pnar" style="margin-top:6px">Sunum modu, simülasyonu 7 adımda kendiliğinden anlatır ve çalıştırır.</div>
+</div>
+
+<div class="card">
+<h2>Senaryo</h2>
+<div class="btns">
+<button id="s1">İç tehdit: A blok</button>
+<button id="s2">İç tehdit: B blok</button>
+<button id="s3">Dış tehdit: bahçe</button>
+<button id="s4" class="alt">Yanlış alarm</button>
+<button id="s5" class="alt">Yanlış alarm: kilitlenme ve iptal</button>
+<button id="s6">Yangın</button>
+<button id="s7">Deprem</button>
+<button id="s8">İzinsiz giriş</button>
+<button id="s9">Şüpheli paket</button>
+<button id="s10">Çıkış yığılması: B kapısı</button>
+</div>
+<div class="btns">
+<button id="bspd" class="alt">Hız: 1x</button>
+<button id="bauto" class="alt" aria-pressed="false">Otomatik: kapalı</button>
+<button id="bcmp">Karşılaştır (otomatik)</button>
+<label class="leg" style="align-self:center;margin:0"><input id="hm" type="checkbox"> Yoğunluk haritası</label>
+<button id="brst" class="alt">Sıfırla</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Mikrofon ile canlı deneme</h2>
+<div class="btns"><button id="bmic">Mikrofonu aç</button></div>
+<div id="mst" class="leg">Mikrofon kapalı.</div>
+<div id="mdbg" class="leg"></div>
+<div style="height:10px;border-radius:5px;background:var(--floor);overflow:hidden;margin:8px 0"><div id="mlv" style="height:100%;width:0;background:var(--ok)"></div></div>
+<label class="leg" style="display:block">Hassasiyet: <input id="msens" type="range" min="15" max="90" value="45" style="width:55%"></label>
+<label class="leg" style="display:block"><input id="mcam" type="checkbox" checked> Sanal kamera silah görsün</label>
+<label class="leg" style="display:block"><input id="mfx" type="checkbox"> Ses efektleri (siren)</label>
+<p class="leg">Mikrofon açıkken ani ve yüksek bir patlama sesi algılanırsa sistem insan müdahalesi olmadan devreye girer. Kamera tarafı simüle edilir. Simülasyon sürerken ve sonrasında ses algılama durur, böylece siren mikrofonu tetiklemez.</p>
+</div>
+
+<div class="card">
+<h2>Canlı durum</h2>
+<div class="grid">
+<div class="m" id="c1"><b>Kamera (YOLOv8)</b><span>Bekliyor</span></div>
+<div class="m" id="c2"><b>Ses sensörü</b><span>Bekliyor</span></div>
+<div class="m" id="c3"><b>Karar</b><span>Bekliyor</span></div>
+<div class="m"><b>Süre</b><span id="mt">0 sn</span></div>
+<div class="m"><b>Güvende</b><span id="mg">0</span></div>
+<div class="m"><b>Tehlikeye giren</b><span id="mr">0</span></div>
+<div class="m"><b>A kapısı kuyruğu</b><span id="qa">0</span></div>
+<div class="m"><b>B kapısı kuyruğu</b><span id="qb">0</span></div>
+</div>
+<p class="leg">Yanlış alarm sayısı: <span id="mf">0</span> (kapılar kilitlenmedi)</p>
+</div>
+
+<div class="card">
+<h2>Kesinti ve yedekler</h2>
+<label class="leg" style="display:block"><input id="opw" type="checkbox"> Elektrik kesintisi</label>
+<label class="leg" style="display:block"><input id="onet" type="checkbox"> İnternet kesintisi</label>
+<label class="leg" style="display:block"><input id="obk" type="checkbox" checked> Yedekler açık (UPS, GSM modülü, yerel yapay zekâ)</label>
+<p class="leg" id="ost">Kesinti yok. Kutuları işaretleyip sistemli okulda bir senaryo başlatın. Yedekleri kapatırsanız sistem devre dışı kalır.</p>
+</div>
+
+<div class="card">
+<h2>Dış birim bildirimleri</h2>
+<div class="grid">
+<div class="m" id="n_e112"><b>112 Acil Çağrı Merkezi</b><span>Bekliyor</span></div>
+<div class="m" id="n_adm"><b>Okul yönetimi</b><span>Bekliyor</span></div>
+<div class="m" id="n_par"><b>Veliler</b><span>Bekliyor</span></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Karşılaştırma (gerçek tehdit sonuçları)</h2>
+<table>
+<tr><th></th><th>Sistemli</th><th>Sistemsiz</th></tr>
+<tr><td>Tehdit fark edilme</td><td id="r_sys_0">—</td><td id="r_no_0">—</td></tr>
+<tr><td>Kapı kilitleme</td><td id="r_sys_1">—</td><td id="r_no_1">—</td></tr>
+<tr><td>112 ihbarı</td><td id="r_sys_2">—</td><td id="r_no_2">—</td></tr>
+<tr><td>Güvende</td><td id="r_sys_3">—</td><td id="r_no_3">—</td></tr>
+<tr><td>Tehlikeye giren</td><td id="r_sys_4">—</td><td id="r_no_4">—</td></tr>
+</table>
+<p class="leg">Her iki okulda aynı senaryoyu çalıştırıp tabloyu doldurun. Süreler simülasyon saniyesidir ve varsayımsaldır (görevli fark etme süresi 15 sn, polis ulaşma süresi 22 sn kabul edildi).</p>
+</div>
+
+<div class="card">
+<h2>Karşılaştırma grafiği</h2>
+<div id="chart" class="leg">“Karşılaştır (otomatik)” düğmesine basın: aynı tehdit iki okulda sırayla çalışır ve sonuçlar burada çizilir.</div>
+</div>
+
+<div class="card">
+<h2>Olay kaydı</h2>
+<ul id="log"><li>Hazır.</li></ul>
+</div>
+</main>
+
+<script>
+(function(){
+var W=800,H=520,rnd=Math.random;
+function $(i){return document.getElementById(i)}
+var cv=$("cv"),c=cv.getContext("2d");
+function P(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function fit(){var d=window.devicePixelRatio||1,w=cv.clientWidth||W;cv.width=w*d;cv.height=w*H/W*d;c.setTransform(w*d/W,0,0,w*d/W,0,0)}
+window.addEventListener("resize",fit);
+
+var rooms=[],S=[],att=null,noise=null,risk=0,falseN=0,speed=1,auto=false,autoT,res={sys:null,no:null};
+var sim={t:0,mode:"sys",run:false,kind:"",ev:[],det:null,lockT:null,callT:null,camOn:false};
+var EX={A:{x:20,y:220,l:false},B:{x:780,y:220,l:false},M:{x:400,y:404,l:false}};
+function mk(n,x,y,w,top){rooms.push({n:n,x:x,y:y,w:w,h:160,cx:x+w/2,cy:y+80,gx:x+w/2,gy:top?200:240,top:top,locked:false,breach:false})}
+["A1","A2","A3","B1","B2","B3"].forEach(function(n,i){mk(n,40+i*120,40,120,1)});
+["A4","A5","Kantin"].forEach(function(n,i){mk(n,40+i*110,240,110,0)});
+["Kütüphane","B5","B6"].forEach(function(n,i){mk(n,430+i*110,240,110,0)});
+
+function J(){return 210+rnd()*20}
+function roomAt(x,y){for(var i=0;i<12;i++){var r=rooms[i];if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return r}return null}
+function nearGate(x){var b=null,bd=1e9;rooms.forEach(function(r){var d=Math.abs(r.gx-x);if(d<bd){bd=d;b=r}});return[b,bd]}
+function stamp(){return sim.t.toFixed(1)+" sn"}
+function log(m,k){var li=document.createElement("li");li.innerHTML='<span class="t">'+stamp()+'</span><span class="'+(k||"")+'">'+m+'</span>';var u=$("log");u.insertBefore(li,u.firstChild)}
+function chip(id,k,s){var e=$(id);e.className="m "+k;e.querySelector("span").textContent=s}
+function ban(s,on){var b=$("ban");b.textContent=s;b.className=on?"on":"";fxSiren(on&&/tehlike|Siren çalıyor|Olası tehdit|Yangın/.test(s))}
+
+function build(){S=[];for(var i=0;i<36;i++){var r=rooms[i%12];S.push({x:r.cx+rnd()*60-30,y:r.cy+rnd()*80-40,room:r,st:"in",w:i<12?1e9:(rnd()<.3?rnd()*3:4+rnd()*12),sp:(i>=12&&i%6==1?26:52+rnd()*20),slow:i>=12&&i%6==1,teach:i<12,risk:false,pan:false,frozen:false,exit:false,tgt:null,path:null})}}
+function reset(){
+ rooms.forEach(function(r){r.locked=false;r.breach=false});
+ for(var k in EX){EX[k].l=false;EX[k].blk=false}
+ att=null;noise=null;haz=null;risk=0;sim.run=false;sim.t=0;sim.camOn=false;sim.det=null;sim.lockT=null;sim.callT=null;sim.ev=[];
+ chip("c1","","Bekliyor");chip("c2","","Bekliyor");chip("c3","","Bekliyor");
+ ban("Bir senaryo seçin. Öğrenciler teneffüste koridorda dolaşıyor.");nreset();
+ build();
+}
+
+function goto(a){var r=rooms[Math.floor(rnd()*12)];if(r===a.room)r=rooms[(rooms.indexOf(r)+1)%12];var j=J();a.st="walk";a.tgt=r;a.path=[[a.room.gx,a.room.gy],[a.room.gx,j],[r.gx,j],[r.gx,r.gy],[r.cx+rnd()*50-25,r.cy+rnd()*70-35]]}
+function arrive(a){if(a.exit){a.st="safe";return}a.room=a.tgt||a.room;a.st="in";a.w=4+rnd()*12}
+function stepAgent(a,dt){
+ if(a.st=="safe")return;
+ if(a.st=="in"){if(!a.frozen){a.w-=dt;if(a.w<=0)goto(a)}return}
+ var p=a.path[0],dx=p[0]-a.x,dy=p[1]-a.y,d=Math.hypot(dx,dy),s=a.sp*(a.pan?1.5:1)*(a.jam||1)*dt;
+ if(d<=s){a.x=p[0];a.y=p[1];a.path.shift();if(!a.path.length)arrive(a)}else{a.x+=dx/d*s;a.y+=dy/d*s}
+}
+function react(a,m){
+ if(a.st=="safe")return;
+ a.frozen=true;a.pan=true;a.exit=false;a.tgt=null;
+ if(a.st=="in")return;
+ var rr=roomAt(a.x,a.y),j=J();
+ if(rr){a.tgt=rr;a.path=[[rr.cx,rr.cy]];return}
+ var g=nearGate(a.x);
+ if(m=="shelter"||(m=="auto"&&(sim.kind=="ext"||g[1]<75))){a.tgt=g[0];a.path=[[a.x,j],[g[0].gx,j],[g[0].gx,g[0].gy],[g[0].cx,g[0].cy]];return}
+ var right=(m=="near")?a.x>=400:a.x>att.x,ex=right?EX.B:EX.A;
+ a.exit=true;a.path=[[a.x,j],[ex.x,220]];
+}
+
+function stepAtt(dt){
+ if(!att)return;
+ var s=att.sp*dt;
+ if(att.stage=="ext"){
+  var dd=Math.hypot(400-att.x,412-att.y);
+  if(dd>s){att.x+=(400-att.x)/dd*s;att.y+=(412-att.y)/dd*s;return}
+  if(EX.M.l){if(!att.blk){att.blk=1;log("Saldırgan kilitli ana kapıda durdu, içeri giremedi.","ok")}return}
+  att.stage="hunt";log("Saldırgan ana kapıdan içeri girdi.","bad");
+ }
+ if(att.y>242){var e=Math.hypot(400-att.x,236-att.y);if(e>s){att.x+=(400-att.x)/e*s;att.y+=(236-att.y)/e*s}else{att.y=236}return}
+ var best=null,bd=1e9;
+ S.forEach(function(a){if(a.st=="walk"&&a.y>203&&a.y<237){var d=Math.hypot(a.x-att.x,a.y-att.y);if(d<bd){bd=d;best=[a.x,a.y]}}});
+ if(!best)rooms.forEach(function(r){if(!r.locked&&!r.breach&&S.some(function(a){return a.st=="in"&&a.room===r})){var d=Math.abs(r.gx-att.x)+Math.abs(att.y-220);if(d<bd){bd=d;best=[r.gx,220,r]}}});
+ if(!best)return;
+ var dx=best[0]-att.x,dy=best[1]-att.y,d=Math.hypot(dx,dy);
+ if(d<=s){att.x=best[0];att.y=best[1];if(best[2]){best[2].breach=true;log("Saldırgan "+best[2].n+" sınıfının kapısına geldi, kilit yok.","bad")}}
+ else{att.x+=dx/d*s;att.y+=dy/d*s}
+}
+
+function notify(id,s,k){var e=$("n_"+id);if(sim.mode=="sys"&&!sim.sysOff&&$("onet").checked&&$("obk").checked)s+=" (GSM yedeği)";e.className="m "+(k||"");e.querySelector("span").textContent=stamp()+": "+s}
+function nreset(){["e112","adm","par"].forEach(function(i){var e=$("n_"+i);e.className="m";e.querySelector("span").textContent="Bekliyor"})}
+var haz=null,HZ={fire:{t:"Kantinde yangın başladı"},quake:{t:"Deprem başladı"},intr:{t:"Yetkisiz kişi okul girişine geldi"},pkg:{t:"Koridorda sahipsiz şüpheli paket bulundu"},jam:{t:"B blokta yangın çıktı, B kapısı önü kapanıyor"}};
+function evacuate(away){S.forEach(function(a){if(a.st=="safe")return;var x=a.st=="in"?a.room.gx:a.x;if(away!=null&&Math.abs(x-away)>150)return;a.frozen=true;a.pan=true;a.exit=true;a.tgt=null;var ex=(away!=null?x>=away:x>=400)?EX.B:EX.A,j=J(),r=a.st=="in"?a.room:roomAt(a.x,a.y);a.st="walk";a.path=r?[[r.gx,r.gy],[r.gx,j],[ex.x,220]]:[[a.x,j],[ex.x,220]]})}
+function hold(on){S.forEach(function(a){if(on){a.sp0=a.sp;a.sp=0}else if(a.sp0)a.sp=a.sp0})}
+function hend(t){var o=S.filter(function(a){return a.st=="safe"}).length;log(t+" Dışarı çıkan: "+o+" / "+S.length+".","ok");endRun()}
+function qn(){var q=[0,0];S.forEach(function(a){if(a.exit&&a.st=="walk"){var p=a.path[a.path.length-1];if(p&&p[1]==220){if(p[0]<400&&a.x<130)q[0]++;else if(p[0]>=400&&a.x>670)q[1]++}}});return q}
+var rbT=0;
+function jamUpdate(dt){
+ var q=qn();
+ S.forEach(function(a){a.jam=1;if(a.exit&&a.st=="walk"){var p=a.path[a.path.length-1];if(!p||p[1]!=220)return;var i=p[0]<400?0:1,near=i?a.x>670:a.x<130;if(near)a.jam=EX[i?"B":"A"].blk?.04:Math.max(.25,1-q[i]/10)}});
+ if(sim.mode=="sys"&&!sim.sysOff&&sim.run){rbT+=dt;if(rbT>1){rbT=0;rebalance(q)}}
+}
+function rebalance(q){
+ var blk=EX.A.blk?0:EX.B.blk?1:-1,bl=blk>=0?blk:(q[0]>q[1]+5?0:q[1]>q[0]+5?1:-1);
+ if(bl<0)return;
+ var ex=bl?EX.A:EX.B,n=0,cap=blk>=0?40:8;
+ S.forEach(function(a){if(n>=cap||!a.exit||a.st!="walk")return;var p=a.path[a.path.length-1];if(!p||p[1]!=220)return;if((p[0]<400?0:1)!=bl)return;var far=blk>=0||(bl?a.x<670:a.x>130);if(!far||a.y<205||a.y>235)return;a.path=[[a.x,J()],[ex.x,220]];n++});
+ if(n)log("Dinamik rota: "+(bl?"B":"A")+" kapısında yığılma, "+n+" kişi "+(bl?"A":"B")+" kapısına yönlendirildi.","ok");
+}
+function powerOk(){
+ var p=$("opw").checked,n=$("onet").checked,b=$("obk").checked;
+ if(!p&&!n){$("ost").textContent="Kesinti yok.";return true}
+ var w=(p&&n)?"Elektrik ve internet kesildi":p?"Şebeke elektriği kesildi":"İnternet koptu";
+ if(b){log(w+". "+(p?"UPS devrede, sensörler ve kilitler çalışıyor. ":"")+(n?"Yapay zekâ cihaz üzerinde çalışıyor, bildirimler GSM modülüyle gidiyor. ":"")+"Sınıf içindeki mekanik kapı kolu her zaman çalışır.","ok");$("ost").textContent=w+": yedekler sistemi ayakta tuttu.";return true}
+ log(w+" ve yedek sistem yok: sensörler, kilitler ve ekranlar çalışmıyor.","bad");$("ost").textContent=w+": yedek yok, sistem devre dışı kaldı.";return false
+}
+function stepHaz(dt){if(!haz)return;if(haz.k=="fire"&&haz.r<40)haz.r+=dt*4;if(haz.k=="intr"){var ty=EX.M.l?412:300;if(haz.y>ty)haz.y=Math.max(ty,haz.y-38*dt)}}
+function drawHaz(bad,wr){if(!haz)return;
+ if(haz.k=="fire"){c.fillStyle="rgba(240,110,30,.4)";c.fillRect(haz.room.x,haz.room.y,haz.room.w,haz.room.h);c.beginPath();c.arc(haz.x,haz.y,haz.r,0,6.3);c.fillStyle="#e8561e";c.fill()}
+ if(haz.k=="pkg"){c.fillStyle=wr;c.fillRect(haz.x-8,212,16,16);c.strokeStyle=bad;c.strokeRect(haz.x-45,175,90,90)}
+ if(haz.k=="intr"){c.fillStyle=wr;c.fillRect(haz.x-7,haz.y-7,14,14);c.strokeStyle=wr;c.strokeRect(haz.x-11,haz.y-11,22,22)}
+}
+function hazard(k,sys){
+ var r=rooms[8];
+ haz=k=="jam"?{k:"fire",x:rooms[11].cx,y:rooms[11].cy,r:5,room:rooms[11]}:k=="fire"?{k:k,x:r.cx,y:r.cy,r:5,room:r}:k=="quake"?{k:k,sh:false}:k=="pkg"?{k:k,x:150+rnd()*500}:{k:k,x:400,y:505};
+ var X=haz.x;
+ if(k=="fire"){
+  if(sys){
+   ev(.5,function(){chip("c2","bad","Duman sensörü alarmda");log("Duman sensörü: Kantin’de duman algılandı.","bad")});
+   ev(.9,function(){sim.camOn=true;chip("c1","bad","Alev algılandı");log("Kamera: Kantin’de alev görüntüsü.","bad")});
+   ev(1.3,function(){sim.det=1.3;chip("c3","bad","Yangın doğrulandı");ban("Yangın: Kantin. Kapılar açık, en yakın çıkıştan çıkın.",1);log("Yangın alarmı: kapılar kilitlenmedi, tahliye başladı.","bad");evacuate()});
+   ev(2.2,function(){notify("e112","Otomatik arama: yangın, Kantin","ok");notify("adm","Anında bildirim: yangın, Kantin","ok");log("112 ve itfaiyeye konumlu ihbar gönderildi.","ok")});
+   ev(8,function(){notify("par","Tahliye bilgisi SMS ile gönderildi","ok")});
+   ev(24,function(){hend("Tahliye tamamlandı.")});
+  }else{
+   ev(14,function(){chip("c3","bad","İnsan fark etti");ban("Siren çalıyor: kimse yönlendirmiyor, herkes çıkışa koşuyor.",1);log("Görevli yangını fark edip alarm verdi.","bad");evacuate()});
+   ev(20,function(){notify("e112","Görevli telefonla arıyor","warn");notify("adm","Görevli haber verdi","warn");notify("par","Otomatik bildirim yok","bad")});
+   ev(38,function(){hend("Tahliye bitti.")});
+  }
+ }
+ if(k=="jam"){
+  if(sys){
+   ev(.5,function(){chip("c2","bad","Duman sensörü alarmda");log("Duman sensörü: B blokta duman algılandı.","bad")});
+   ev(.9,function(){sim.camOn=true;chip("c1","bad","Alev algılandı");log("Kamera: B blokta alev görüntüsü.","bad")});
+   ev(1.3,function(){chip("c3","bad","Yangın doğrulandı");ban("Yangın: B blok. Kapılar açık, en yakın çıkıştan çıkın.",1);log("Yangın alarmı: tahliye başladı.","bad");evacuate()});
+   ev(2.5,function(){EX.B.l=EX.B.blk=true;ban("B kapısı önü kapandı. Dinamik rota: öğrenciler A kapısına yönlendiriliyor.",1);log("B kapısı önü duman ve engel nedeniyle kapandı.","bad")});
+   ev(3,function(){notify("e112","Otomatik arama: yangın, B blok","ok");notify("adm","Anında bildirim: yangın, B blok","ok")});
+   ev(26,function(){hend("Tahliye tamamlandı.")});
+  }else{
+   ev(14,function(){chip("c3","bad","İnsan fark etti");ban("Siren çalıyor: kimse yönlendirmiyor, herkes çıkışa koşuyor.",1);log("Görevli yangını fark edip alarm verdi.","bad");evacuate()});
+   ev(15.5,function(){EX.B.l=EX.B.blk=true;log("B kapısı önü kapandı, yönlendirme yok: öğrenciler orada yığılıyor.","bad")});
+   ev(22,function(){notify("e112","Görevli telefonla arıyor","warn");notify("adm","Görevli haber verdi","warn");notify("par","Otomatik bildirim yok","bad")});
+   ev(44,function(){hend("Süre doldu.")});
+  }
+ }
+ if(k=="quake"){
+  ev(.3,function(){haz.sh=true;hold(true);if(sys){chip("c2","bad","Sismik sensör: sarsıntı");log("Sismik sensör: deprem sarsıntısı algılandı.","bad")}else log("Sarsıntı başladı, uyarı sistemi yok.","bad")});
+  if(sys){
+   ev(.8,function(){chip("c3","bad","Deprem doğrulandı");ban("Deprem: çök, kapan, tutun. Sarsıntı bitince çıkışa geçin.",1);log("Anons: çök, kapan, tutun.","bad")});
+   ev(8,function(){haz.sh=false;hold(false);ban("Sarsıntı bitti. Kapılar açık, çıkışlara ilerleyin.",1);log("Sarsıntı bitti: kapılar açık, tahliye başladı.","bad");evacuate()});
+   ev(9,function(){notify("e112","Otomatik bildirim: deprem, 112 ve AFAD","ok");notify("adm","Anında bildirim: deprem","ok")});
+   ev(15,function(){notify("par","Tahliye bilgisi SMS ile gönderildi","ok")});
+   ev(28,function(){hend("Tahliye tamamlandı.")});
+  }else{
+   ev(8,function(){haz.sh=false;hold(false);ban("Sarsıntı bitti. Yönlendirme yok, herkes kendi bildiği çıkışa koşuyor.",1);log("Sarsıntı bitti, düzensiz tahliye başladı.","bad");evacuate()});
+   ev(22,function(){notify("e112","Görevli telefonla arıyor","warn");notify("adm","Görevli haber verdi","warn");notify("par","Otomatik bildirim yok","bad")});
+   ev(40,function(){hend("Tahliye bitti.")});
+  }
+ }
+ if(k=="pkg"){
+  if(sys){
+   ev(.8,function(){sim.camOn=true;chip("c1","warn","Sahipsiz nesne");log("Kamera: koridorda sahipsiz nesne.","bad")});
+   ev(1.5,function(){chip("c2","ok","Ses yok")});
+   ev(2.2,function(){chip("c3","warn","Şüpheli paket");ban("Şüpheli paket: bölge kapatıldı, paketten uzaklaşın.",1);log("Bölge kapatıldı, paketin yakınındaki herkes uzaklaştırılıyor.","bad");evacuate(X)});
+   ev(3,function(){notify("e112","112’ye şüpheli paket bildirimi, konum gönderildi","ok");notify("adm","Anında bildirim: şüpheli paket","ok");notify("par","Şimdilik bilgilendirme gerekmiyor","warn")});
+   ev(22,function(){hend("Ekipler bölgeyi kontrol etti.")});
+  }else{
+   ev(20,function(){chip("c3","bad","İnsan fark etti");ban("Görevli paketi fark etti, bölge boşaltılıyor.",1);log("Görevli şüpheli paketi fark etti.","bad");evacuate(X)});
+   ev(28,function(){notify("e112","Görevli telefonla arıyor","warn");notify("adm","Görevli haber verdi","warn")});
+   ev(42,function(){hend("Ekipler bölgeyi kontrol etti.")});
+  }
+ }
+ if(k=="intr"){
+  if(sys){
+   ev(.6,function(){sim.camOn=true;chip("c1","bad","Yetkisiz kişi");log("Kamera: tanınmayan kişi giriş kapısında, kart okutulmadı.","bad")});
+   ev(1.1,function(){chip("c2","warn","Kapı sensörü: zorlama")});
+   ev(1.4,function(){chip("c3","bad","Yetkisiz giriş doğrulandı");log("Çapraz doğrulama: yetkisiz giriş.","bad")});
+   ev(1.8,function(){EX.M.l=true;sim.lockT=1.8;ban("Yetkisiz kişi girişte. Ana kapı kilitlendi, yönetim bilgilendirildi.",1);log("Ana kapı kilitlendi: kişi içeri giremedi.","ok")});
+   ev(2.5,function(){notify("adm","Anında bildirim: yetkisiz giriş","ok");notify("e112","Polis bilgilendirildi: yetkisiz kişi","ok");notify("par","Bilgilendirme gerekmiyor","warn")});
+   ev(16,function(){hend("Güvenlik görevlisi kişiyi karşıladı.")});
+  }else{
+   ev(14,function(){chip("c3","bad","İnsan fark etti");ban("Görevli yetkisiz kişiyi koridorda fark etti.",1);log("Kişi içeri girdi, görevli 14 sn sonra fark etti.","bad")});
+   ev(20,function(){notify("adm","Görevli haber verdi","warn");notify("e112","Görevli telefonla arıyor","warn");notify("par","Otomatik bildirim yok","bad")});
+   ev(30,function(){hend("Kişi güvenlik tarafından durduruldu.")});
+  }
+ }
+}
+function ev(t,f){sim.ev.push({t:t,f:f,d:false})}
+function start(k,side){
+ clearTimeout(autoT);reset();
+ sim.run=true;sim.kind=k;
+ var sys=sim.mode=="sys"&&powerOk(),oth=side=="A"?"B":"A";sim.sysOff=sim.mode=="sys"&&!sys;
+ if(k=="int")att={x:side=="A"?200:600,y:220,sp:42,stage:"hunt"};
+ if(k=="ext")att={x:400,y:505,sp:42,stage:"ext"};
+ if(k=="fake"||k=="fp")noise={x:150+rnd()*500};
+ log("Olay başladı: "+(k=="int"?side+" blok koridorunda silahlı saldırgan":k=="ext"?"okul bahçesinde silahlı saldırgan":k=="fp"?"koridorda oyuncak silah ve balon patlaması":HZ[k]?HZ[k].t:"koridorda şüpheli ses")+".","bad");
+ ban(sys?"Sensörler olayı inceliyor…":"Sistem yok: tehdidi biri fark edene kadar kimse bilmiyor.");
+ if(k=="fake"){
+  if(sys){
+   ev(.6,function(){chip("c2","warn","Ses algılandı");log("Ses sensörü: yüksek ses algılandı.")});
+   ev(1.2,function(){chip("c1","ok","Silah yok");log("Kamera: görüntüde silah yok.")});
+   ev(1.8,function(){chip("c3","ok","Yanlış alarm");falseN++;$("mf").textContent=falseN;log("Çapraz doğrulama: yanlış alarm, kapılar kilitlenmedi.","ok")});
+  }else ev(3,function(){log("Görevli bakmaya gitti, yanlış alarm.")});
+  ev(4,endRun);return;
+ }
+ if(HZ[k]){hazard(k,sys);return}
+ if(k=="fp"){
+  if(sys){
+   ev(.6,function(){chip("c2","bad","Ateş sesine benzer");log("Ses sensörü: ateş sesine benzeyen ses algılandı (balon patlaması).","bad")});
+   ev(1,function(){sim.camOn=true;chip("c1","bad","Silah benzeri nesne");log("Kamera: silah benzeri nesne algılandı (oyuncak silah).","bad")});
+   ev(1.2,function(){chip("c3","bad","Tehdit doğrulandı");ban("Olası tehdit. Sığınma Modu başladı, yetkili görüntüyü doğruluyor.",1);log("Çapraz doğrulama: iki sensör de tetiklendi, kilitleme başlıyor.","bad");S.forEach(function(a){react(a,"shelter")})});
+   ev(2.4,function(){sim.lockT=2.4;rooms.forEach(function(r){r.locked=true});log("Sınıf kapıları kilitlendi.","bad")});
+   ev(3.2,function(){log("112 ve okul yönetimine ön bilgi gönderildi, doğrulama bekleniyor.","ok");notify("e112","Ön bilgi: doğrulama bekleniyor","warn");notify("adm","Ön bilgi: doğrulama bekleniyor","warn");notify("par","Doğrulama sonrası karar verilecek","warn")});
+   ev(7,function(){chip("c3","warn","İnsan onayı: yanlış alarm");log("Yetkili kamera kaydını inceledi: gerçek silah yok.","ok")});
+   ev(8,cancelAlarm);
+   ev(11,endRun);
+  }else{
+   ev(3,function(){log("Görevli oyuncak silahı fark etti. Sistem olmadığı için doğrulama ve iptal adımı yok.")});
+   ev(4,endRun);
+  }
+  return;
+ }
+ var msg=k=="ext"?"Dışarıda tehlike var. Sığınma Modu: sınıfta kalın, kapıyı açmayın.":side+" blokta tehlike var, "+oth+" kapısından çıkın ya da en yakın sınıfa sığının.";
+ if(sys){
+  ev(.6,function(){chip("c2","bad","Ateş sesi");log("Ses sensörü: ateş sesi algılandı.","bad")});
+  ev(k=="int"?1:.8,function(){sim.camOn=true;chip("c1","bad","Silah algılandı");log("Kamera: silah algılandı.","bad")});
+  ev(1.2,function(){sim.det=1.2;chip("c3","bad","Tehdit doğrulandı");ban(msg,1);log("Çapraz doğrulama: tehdit doğrulandı, yönlendirme başladı.","bad");S.forEach(function(a){react(a,"auto")})});
+  ev(2.4,function(){sim.lockT=2.4;rooms.forEach(function(r){r.locked=true});if(k=="ext"){EX.A.l=EX.B.l=EX.M.l=true}log("Sınıf kapıları otomatik kilitlendi"+(k=="ext"?", dış kapılar da kapandı":"")+" (içeriden her zaman açılabilir).","bad")});
+  ev(3.2,function(){sim.callT=3.2;var w=k=="ext"?"okul bahçesi ve girişi":side+" blok koridoru";log("112’ye konumlu otomatik ihbar gönderildi.","ok");notify("e112","Otomatik SMS ve arama: tehdit "+w,"ok");notify("adm","Anında bildirim: "+w,"ok")});
+  ev(8,function(){notify("par","Okul acil durum bilgisi SMS ile gönderildi","ok");log("Velilere acil durum bilgisi gönderildi.","ok")});
+  ev(25.2,endRun);
+ }else{
+  ev(15,function(){sim.det=15;chip("c3","bad","İnsan fark etti");ban("Siren çalıyor. Yönlendirme yok: herkes en yakın çıkışa koşuyor.",1);log("Görevli tehdidi fark edip alarm verdi.","bad");S.forEach(function(a){react(a,"near")})});
+  ev(22,function(){sim.callT=22;log("112 arandı (insan ihbarı).","ok");notify("e112","Görevli telefonla arıyor","warn");notify("adm","Görevli haber verdi","warn");notify("par","Otomatik bildirim yok, veliler haber almadı","bad")});
+  ev(44,endRun);
+ }
+}
+function cancelAlarm(){
+ rooms.forEach(function(r){r.locked=false});
+ S.forEach(function(a){a.pan=false;a.frozen=false});
+ sim.camOn=false;falseN++;$("mf").textContent=falseN;
+ chip("c3","ok","Alarm iptal edildi");
+ ban("Alarm iptal edildi. Kapılar açıldı, normal düzene dönülüyor.",1);
+ log("Yetkili alarmı iptal etti: sınıf kapıları açıldı.","ok");
+ log("112 ve yönetime iptal bilgisi gönderildi, veliler bilgilendirilmedi.","ok");notify("e112","İptal bilgisi gönderildi","ok");notify("adm","İptal bilgisi gönderildi","ok");notify("par","Bilgilendirilmedi, gereksiz panik önlendi","ok");
+ log("Model geri bildirimi: bu görüntü ve ses yanlış pozitif olarak işaretlendi.","ok");
+}
+function endRun(){
+ if(!sim.run)return;sim.run=false;
+ if(sim.kind!="fake"&&sim.kind!="fp"&&!HZ[sim.kind]){
+  var g=0;S.forEach(function(a){if(a.st=="safe"||(a.st=="in"&&a.room.locked))g++});
+  if(!sim.sysOff){res[sim.mode]={d:sim.det,l:sim.lockT,c:sim.callT,g:g,r:risk};renderRes();chart()}
+  log("Polis ulaştı, saldırgan etkisiz. Güvende: "+g+"/"+S.length+", tehlikeye giren: "+risk+".","ok");
+  ban("Senaryo bitti. Sonuçlar tabloda.");att=null;
+ }else ban("Senaryo bitti.");
+ if(cmp){setTimeout(cmpNext,800)}else if(auto)autoT=setTimeout(nextAuto,4000);
+}
+function renderRes(){
+ ["sys","no"].forEach(function(m){var r=res[m];if(!r)return;
+  var v=[r.d?r.d+" sn":"—",r.l?r.l+" sn":"Kilitleme yok",r.c?r.c+" sn":"—",r.g+" / 36",r.r+" kişi"];
+  v.forEach(function(x,i){$("r_"+m+"_"+i).textContent=x})});
+}
+var cmp=0;
+function runCompare(){if(sim.run)return;cmp=1;speed=4;$("bspd").textContent="Hız: 4x";mode("sys");start("int","A");log("Otomatik karşılaştırma: önce sistemli okul.","ok")}
+function cmpNext(){
+ if(cmp==1){cmp=2;mode("no");start("int","A");log("Otomatik karşılaştırma: şimdi sistemsiz okul.","ok")}
+ else{cmp=0;speed=1;$("bspd").textContent="Hız: 1x";chart();log("Karşılaştırma tamamlandı, grafik güncellendi.","ok")}
+}
+function bar(n,v,m,col){return '<div style="display:flex;align-items:center;gap:6px;font-size:.85rem;margin:3px 0"><span style="width:72px">'+n+'</span><div style="flex:1;background:var(--floor);border-radius:4px;height:14px"><div style="width:'+Math.max(2,v/m*100)+'%;height:100%;background:'+col+';border-radius:4px"></div></div><span style="width:34px;text-align:right">'+v+'</span></div>'}
+function chart(){
+ var a=res.sys,b=res.no;
+ if(!a||!b){$("chart").textContent="İki modda da gerçek bir tehdit çalıştırın ya da Karşılaştır düğmesine basın.";return}
+ var rows=[["Güvende (kişi)",a.g,b.g,36],["Tehlikeye giren (kişi)",a.r,b.r,36],["Tehdit fark edilme (sn)",a.d||0,b.d||0,Math.max(a.d||0,b.d||0,1)]],h="";
+ rows.forEach(function(r){h+='<div style="margin-top:10px;font-size:.9rem"><b>'+r[0]+'</b></div>'+bar("Sistemli",r[1],r[3],"var(--ok)")+bar("Sistemsiz",r[2],r[3],"var(--bad)")});
+ $("chart").innerHTML=h;
+}
+function heat(){var g={};S.forEach(function(a){if(a.st=="safe"||a.st=="in")return;var k=Math.floor(a.x/20)+","+Math.floor(a.y/20);g[k]=(g[k]||0)+1});for(var k in g){var p=k.split(",");c.fillStyle="rgba(214,69,44,"+Math.min(.75,g[k]*.2)+")";c.fillRect(p[0]*20,p[1]*20,20,20)}}
+var pr=null,pT=0;
+var PS=[
+["Problem: sistemsiz okulda tehdidi bir görevli ancak geç fark eder. Kapılar kilitlenmez, çıkışlar yönlendirilmez.",function(){mode("no");start("int","A")}],
+["Çözüm: aynı tehdit, sistemli okulda. Kamera ve ses birlikte doğrular, kapılar kilitlenir, ihbar otomatik gider.",function(){mode("sys");start("int","A")}],
+["Yanlış alarm: sensörler yanılırsa yetkili doğrular ve alarmı iptal eder.",function(){start("fp","A")}],
+["Dış tehdit: tehdit binaya girmeden algılanır, dış kapılar kilitlenir, Sığınma Modu başlar.",function(){start("ext","A")}],
+["Yangın: sistem kapıları kilitlemez, tahliyeyi başlatır.",function(){start("fire","A")}],
+["Çıkış yığılması: sistem öğrencileri diğer çıkışa yönlendirir.",function(){start("jam","A")}],
+["Kesinti: elektrik ve internet kesilse de yedekler (UPS, GSM, Edge AI) sistemi ayakta tutar.",function(){$("opw").checked=true;$("onet").checked=true;start("int","B")}]
+];
+function pStop(m){clearTimeout(pT);pr=null;speed=1;$("bspd").textContent="Hız: 1x";$("opw").checked=false;$("onet").checked=false;$("pnar").textContent=m;$("bpres").textContent="Sunumu başlat"}
+function pWait(){pT=setTimeout(function(){if(sim.run)pWait();else pT=setTimeout(pNext,1800)},700)}
+function pNext(){
+ clearTimeout(pT);
+ if(pr==null)return;
+ if(pr>=PS.length){pStop("Sunum bitti. Karşılaştırma sonuçları tabloda ve grafikte.");chart();return}
+ var s=PS[pr++];$("pnar").textContent=pr+"/"+PS.length+" · "+s[0];
+ s[1]();pWait();
+}
+$("bpres").onclick=function(){if(pr!=null){pStop("Sunum durduruldu.");return}pr=0;speed=4;$("bspd").textContent="Hız: 4x";$("bpres").textContent="Sunumu durdur";pNext()};
+$("bpnx").onclick=function(){if(pr!=null)pNext()};
+function nextAuto(){var r=rnd();if(r<.5)start("fake");else if(r<.7)start("int","A");else if(r<.85)start("int","B");else start("ext")}
+
+function update(dt){
+ if(sim.run){sim.t+=dt;sim.ev.forEach(function(e){if(!e.d&&sim.t>=e.t){e.d=true;e.f()}})}
+ S.forEach(function(a){stepAgent(a,dt)});
+ stepAtt(dt);stepHaz(dt);jamUpdate(dt);
+ if(att)S.forEach(function(a){
+  if(a.risk||a.st=="safe")return;
+  if((a.st=="walk"&&Math.hypot(a.x-att.x,a.y-att.y)<24)||(a.st=="in"&&a.room.breach&&!a.room.locked)){a.risk=true;risk++}
+ });
+}
+function draw(){
+ var g=P("--garden"),fl=P("--floor"),ln=P("--line"),rm=P("--room"),ink=P("--ink"),bad=P("--bad"),ok=P("--ok"),wr=P("--warn"),bl=P("--blue"),mu=P("--mute");
+ c.clearRect(0,0,W,H);c.save();if(haz&&haz.sh)c.translate(rnd()*6-3,rnd()*6-3);
+ c.fillStyle=g;c.fillRect(0,400,W,120);
+ c.fillStyle=fl;c.fillRect(40,200,720,40);c.fillRect(370,240,60,160);
+ c.lineWidth=1.2;c.strokeStyle=ln;c.textAlign="center";c.font="15px sans-serif";
+ [[210,206,190],[590,206,190],[250,445,140],[550,445,140],[400,490,110]].forEach(function(k){
+  c.beginPath();c.arc(k[0],k[1],k[2],0,6.3);c.fillStyle=sim.camOn?"rgba(47,93,138,.2)":"rgba(47,93,138,.07)";c.fill();
+  c.beginPath();c.arc(k[0],k[1],4,0,6.3);c.fillStyle=bl;c.fill();
+ });
+ rooms.forEach(function(r){
+  c.fillStyle=r.locked?"rgba(214,69,44,.18)":rm;c.fillRect(r.x,r.y,r.w,r.h);c.strokeRect(r.x,r.y,r.w,r.h);
+  c.fillStyle=mu;c.fillText(r.n,r.cx,r.top?r.y+20:r.y+r.h-10);
+  c.fillStyle=r.locked?bad:ok;c.fillRect(r.gx-14,r.gy-3,28,6);
+ });
+ c.fillStyle=EX.A.l?bad:bl;c.fillRect(28,205,12,30);
+ c.fillStyle=EX.B.l?bad:bl;c.fillRect(760,205,12,30);
+ c.fillStyle=EX.M.l?bad:bl;c.fillRect(384,398,32,7);
+ c.fillStyle=mu;c.fillText("A kapısı",34,255);c.fillText("B kapısı",766,255);c.fillText("Ana kapı",400,425);c.fillText("Okul bahçesi",120,480);c.fillText("Giriş",400,512);
+ if($("hm").checked)heat();
+ if(noise&&sim.t<2){c.strokeStyle=mu;c.beginPath();c.arc(noise.x,220,sim.t*50,0,6.3);c.stroke()}
+ S.forEach(function(a){
+  if(a.st=="safe")return;
+  c.globalAlpha=a.st=="in"?.5:.95;c.beginPath();c.arc(a.x,a.y,a.st=="in"?3.5:5,0,6.3);c.fillStyle=a.pan?wr:(a.teach?bl:ink);c.fill();c.globalAlpha=1;if(a.slow){c.strokeStyle=bl;c.lineWidth=1.5;c.beginPath();c.arc(a.x,a.y,8,0,6.3);c.stroke();c.lineWidth=1.2}
+  if(a.risk){c.strokeStyle=bad;c.lineWidth=2;c.beginPath();c.arc(a.x,a.y,9,0,6.3);c.stroke();c.lineWidth=1.2}
+ });
+ if(att){c.fillStyle=bad;c.fillRect(att.x-7,att.y-7,14,14);c.strokeStyle=bad;c.beginPath();c.arc(att.x,att.y,12+4*Math.sin(Date.now()/150),0,6.3);c.stroke()}
+ drawHaz(bad,wr);c.restore();
+}
+var last=performance.now(),fc=0;
+function loop(n){
+ var dt=Math.min((n-last)/1000,.1)*speed;last=n;
+ var k=Math.max(1,Math.ceil(dt/.05));for(var i=0;i<k;i++)update(dt/k);
+ draw();
+ if(++fc%6==0){
+  $("mt").textContent=sim.t.toFixed(0)+" sn";
+  var g=0;S.forEach(function(a){if(a.st=="safe"||(a.st=="in"&&a.room.locked))g++});
+  $("mg").textContent=g+" / "+S.length;$("mr").textContent=risk;var qq=qn();$("qa").textContent=qq[0];$("qb").textContent=qq[1];
+ }
+ requestAnimationFrame(loop);
+}
+function mode(m){sim.mode=m;$("msys").setAttribute("aria-pressed",m=="sys");$("mno").setAttribute("aria-pressed",m=="no");clearTimeout(autoT);reset();log("Mod değişti: "+(m=="sys"?"sistemli":"sistemsiz")+" okul.")}
+$("msys").onclick=function(){mode("sys")};
+$("mno").onclick=function(){mode("no")};
+$("s1").onclick=function(){start("int","A")};
+$("s2").onclick=function(){start("int","B")};
+$("s3").onclick=function(){start("ext","A")};
+$("s4").onclick=function(){start("fake","A")};
+$("s5").onclick=function(){start("fp","A")};
+$("s6").onclick=function(){start("fire","A")};
+$("s7").onclick=function(){start("quake","A")};
+$("s8").onclick=function(){start("intr","A")};
+$("s9").onclick=function(){start("pkg","A")};
+$("s10").onclick=function(){start("jam","A")};
+$("bcmp").onclick=runCompare;
+$("bspd").onclick=function(){speed=speed==1?2:speed==2?4:1;this.textContent="Hız: "+speed+"x"};
+$("bauto").onclick=function(){auto=!auto;this.textContent="Otomatik: "+(auto?"açık":"kapalı");this.setAttribute("aria-pressed",auto);clearTimeout(autoT);if(auto&&!sim.run)autoT=setTimeout(nextAuto,1500)};
+$("brst").onclick=function(){clearTimeout(autoT);reset();$("log").innerHTML="<li>Sıfırlandı.</li>"};
+var mic={on:false,an:null,buf:null,bg:.01,cand:null,lock:0,ctx:null,was:false,prev:0,f:0,mx:0,t0:0},sirenT=null,sirenO=null;
+function actx(){if(!mic.ctx)mic.ctx=new (window.AudioContext||window.webkitAudioContext)();return mic.ctx}
+function fxSiren(on){
+ if(!$("mfx")||!$("mfx").checked)on=false;
+ if(on&&!sirenO){var x=actx(),o=x.createOscillator(),g=x.createGain(),f=0;o.type="sawtooth";g.gain.value=.04;o.frequency.value=700;o.connect(g);g.connect(x.destination);o.start();sirenO=o;sirenT=setInterval(function(){f=!f;o.frequency.value=f?900:650},450)}
+ if(!on&&sirenO){clearInterval(sirenT);try{sirenO.stop()}catch(e){}sirenO=null}
+}
+function micFire(pk){
+ var sees=$("mcam").checked;
+ start(sees?"int":"fake",rnd()<.5?"A":"B");
+ log("Gerçek mikrofon: ani yüksek ses algılandı (seviye %"+Math.round(pk*100)+"), sistem otomatik devreye girdi.","bad");
+ $("mst").textContent="Ses algılandı, simülasyon otomatik başladı.";
+}
+function micLoop(){
+ var n=performance.now();mic.an.getFloatTimeDomainData(mic.buf);
+ var pk=0,sq=0,b=mic.buf;for(var i=0;i<b.length;i++){var v=Math.abs(b[i]);if(v>pk)pk=v;sq+=v*v}
+ var rms=Math.sqrt(sq/b.length);
+ $("mlv").style.width=Math.min(100,pk*100)+"%";
+ if(mic.was&&!sim.run)mic.lock=n+3000;
+ mic.was=sim.run;
+ var thr=.02+(100-$("msens").value)*.004,onset=rms>mic.bg*3&&mic.prev<rms*.35;
+ mic.mx=Math.max(mic.mx,pk);
+ if(sim.run||sirenO||n<mic.lock){}
+ else{
+  if(pk>thr&&onset)micFire(pk);
+  else mic.bg=Math.max(.003,mic.bg*.98+rms*.02);
+ }
+ mic.prev=rms;
+ if(++mic.f%12==0)$("mdbg").textContent="Anlık seviye "+pk.toFixed(2)+" / eşik "+thr.toFixed(2)+" / ortam "+mic.bg.toFixed(3)+(n-mic.t0>3000&&mic.mx<.001?" • Mikrofondan sinyal gelmiyor, izni ve cihazı kontrol edin.":"");
+ requestAnimationFrame(micLoop);
+}
+$("bmic").onclick=function(){
+ var x0=actx();if(x0.resume)x0.resume();
+ if(mic.on)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("mst").textContent="Bu tarayıcı mikrofonu desteklemiyor.";return}
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(st){
+  var x=actx();if(x.state=="suspended")x.resume();
+  var s=x.createMediaStreamSource(st),an=x.createAnalyser();an.fftSize=1024;s.connect(an);
+  mic.an=an;mic.buf=new Float32Array(an.fftSize);mic.on=true;mic.t0=performance.now();
+  $("bmic").textContent="Mikrofon açık";$("mst").textContent="Dinleniyor. Silah sesini çalın.";
+  micLoop();
+ }).catch(function(){$("mst").textContent="Mikrofon açılamadı: izin verilmedi ya da bu ekranda engelli. Sayfayı tarayıcıda açıp tekrar deneyin."});
+};
+fit();reset();requestAnimationFrame(loop);
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
